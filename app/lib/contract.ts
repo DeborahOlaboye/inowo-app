@@ -108,6 +108,14 @@ const tierInput = (t: TierInput) =>
     new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("supply_cap"), val: u32(t.supplyCap) }),
   ]);
 
+const confirmedListeners = new Set<() => void>();
+
+/** Calls `listener` after every transaction this app confirms. Returns the unsubscribe. */
+export function onTransactionConfirmed(listener: () => void): () => void {
+  confirmedListeners.add(listener);
+  return () => void confirmedListeners.delete(listener);
+}
+
 /** Simulates, signs, submits, and waits for a contract call to complete. */
 export async function invoke(
   source: string,
@@ -139,6 +147,7 @@ export async function invoke(
   if (result.status !== rpc.Api.GetTransactionStatus.SUCCESS) {
     throw new Error(`Transaction ${result.status.toLowerCase()}`);
   }
+  confirmedListeners.forEach((listener) => listener());
   return {
     hash: sent.hash,
     value: result.returnValue ? scValToNative(result.returnValue) : undefined,

@@ -17,6 +17,7 @@ import type { BudgetLine, EventStatus, Payout, TicketTier } from "../../lib/type
 import HighPriceNotice from "./HighPriceNotice";
 import { buttonClass, inputClass, panelClass } from "./styles";
 import { TxOutcome, useTransaction } from "./useTransaction";
+import { useUnsavedChangesGuard } from "./useUnsavedChangesGuard";
 import { useWallet } from "./WalletProvider";
 
 interface Props {
@@ -430,6 +431,9 @@ export function EditEventDetailsForm({
   const [description, setDescription] = useState(initialDescription);
   const [venue, setVenue] = useState(initialVenue);
   const valid = name.trim().length > 0 && description.trim().length > 0 && venue.trim().length > 0;
+  useUnsavedChangesGuard(
+    name !== initialName || description !== initialDescription || venue !== initialVenue
+  );
 
   return (
     <form
@@ -536,7 +540,7 @@ function TierList({
                     <button
                       type="button"
                       onClick={() => onEdit(i)}
-                      disabled={busy}
+                      disabled={busy || editingIndex !== null}
                       className="text-xs text-violet-400 hover:text-violet-300 disabled:opacity-50"
                     >
                       Edit
@@ -662,6 +666,7 @@ export function AddTierForm({
   const [priceInput, setPriceInput] = useState("");
   const [supplyCapInput, setSupplyCapInput] = useState("");
   const [confirmHigh, setConfirmHigh] = useState(false);
+  useUnsavedChangesGuard(name !== "" || priceInput !== "" || supplyCapInput !== "");
 
   const price = parseUsdc(priceInput);
   const supplyCap = /^\d+$/.test(supplyCapInput) ? Number(supplyCapInput) : null;

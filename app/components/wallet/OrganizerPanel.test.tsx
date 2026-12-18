@@ -187,3 +187,104 @@ describe("Copy sponsor addresses", () => {
     expect(await screen.findByText(/couldn.t copy the sponsor addresses/i)).toBeTruthy();
   });
 });
+
+describe("tier editing", () => {
+  const tiers = [
+    { name: "General", price: "10000000", supply_cap: 10, tickets_sold: 0 },
+    { name: "VIP", price: "50000000", supply_cap: 5, tickets_sold: 0 },
+  ];
+
+  it("disables the other tiers' Edit buttons while one tier is being edited", () => {
+    render(
+      <OrganizerPanel
+        eventId={1}
+        status="Active"
+        organizer={ORGANIZER}
+        balance="0"
+        fundingGoal="20000000"
+        name="Community event"
+        description="Description"
+        venue="Venue"
+        tiers={tiers}
+        payouts={[]}
+        budgetLines={[]}
+      />
+    );
+    const edits = () => screen.getAllByRole("button", { name: "Edit" }) as HTMLButtonElement[];
+    expect(edits().every((b) => !b.disabled)).toBe(true);
+
+    fireEvent.click(edits()[0]);
+
+    expect(edits()).toHaveLength(1);
+    expect(edits()[0].disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(edits().every((b) => !b.disabled)).toBe(true);
+  });
+});
+
+describe("unsaved input guard", () => {
+  const confirm = () => vi.spyOn(window, "confirm");
+  const clickLink = () => {
+    const link = document.createElement("a");
+    link.href = "/events";
+    document.body.append(link);
+    const event = new MouseEvent("click", { bubbles: true, cancelable: true });
+    link.dispatchEvent(event);
+    link.remove();
+    return event;
+  };
+
+  it("asks before an in-app link discards typed add-tier input", () => {
+    const ask = confirm().mockReturnValue(false);
+    render(<AddTierForm busy={false} onSubmit={vi.fn()} />);
+
+    expect(clickLink().defaultPrevented).toBe(false);
+    expect(ask).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText("Tier name"), { target: { value: "Student" } });
+    expect(clickLink().defaultPrevented).toBe(true);
+    expect(ask).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not ask for an edit-details form left at its saved values", () => {
+    const ask = confirm().mockReturnValue(false);
+    render(
+      <EditEventDetailsForm
+        initialName="Meetup"
+        initialDescription="Monthly"
+        initialVenue="Lagos"
+        busy={false}
+        onCancel={vi.fn()}
+        onSubmit={vi.fn()}
+      />
+    );
+    expect(clickLink().defaultPrevented).toBe(false);
+
+    fireEvent.change(screen.getByLabelText("Venue"), { target: { value: "Abuja" } });
+    expect(clickLink().defaultPrevented).toBe(true);
+
+    fireEvent.change(screen.getByLabelText("Venue"), { target: { value: "Lagos" } });
+    expect(clickLink().defaultPrevented).toBe(false);
+    expect(ask).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets the navigation through once the user confirms", () => {
+    confirm().mockReturnValue(true);
+    render(<AddTierForm busy={false} onSubmit={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Tier name"), { target: { value: "Student" } });
+    expect(clickLink().defaultPrevented).toBe(false);
+  });
+
+  it("registers a beforeunload prompt only while dirty", () => {
+    render(<AddTierForm busy={false} onSubmit={vi.fn()} />);
+    const unload = () => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(unload()).toBe(false);
+    fireEvent.change(screen.getByLabelText("Tier name"), { target: { value: "Student" } });
+    expect(unload()).toBe(true);
+  });
+});

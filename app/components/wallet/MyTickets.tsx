@@ -93,7 +93,13 @@ export default function MyTickets() {
     try {
       await inowo.refundTicket(address, eventId, ticketId, sign);
       setOutcomes((o) => ({ ...o, [key]: { ok: true, message: "Refunded." } }));
-      await scan();
+      setTickets((all) =>
+        all.map((t) =>
+          t.eventId === eventId && t.ticketId === ticketId
+            ? { ...t, ticket: { ...t.ticket, refunded: true } }
+            : t
+        )
+      );
     } catch (err) {
       setOutcomes((o) => ({ ...o, [key]: { ok: false, message: friendlyError(err) } }));
     } finally {

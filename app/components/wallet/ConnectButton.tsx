@@ -1,20 +1,29 @@
 "use client";
 
-import { shortAddress } from "../../lib/format";
+import { formatUsdc, shortAddress } from "../../lib/format";
+import { useUsdcBalance } from "./useUsdcBalance";
 import { useWallet } from "./WalletProvider";
 
 export default function ConnectButton() {
   const { address, connecting, error, connect, disconnect } = useWallet();
+  const balance = useUsdcBalance(address);
 
   if (address) {
     return (
-      <button
-        onClick={disconnect}
-        title={`${address} — click to disconnect`}
-        className="text-sm font-mono border border-white/15 hover:border-white/30 rounded-lg px-3 py-1.5 transition-colors"
-      >
-        {shortAddress(address)}
-      </button>
+      <div className="flex items-center gap-3">
+        {balance !== null && (
+          <span aria-label="USDC balance" className="text-sm font-mono text-slate-300">
+            {formatUsdc(balance)}
+          </span>
+        )}
+        <button
+          onClick={disconnect}
+          title={`${address} — click to disconnect`}
+          className="text-sm font-mono border border-white/15 hover:border-white/30 rounded-lg px-3 py-1.5 transition-colors"
+        >
+          {shortAddress(address)}
+        </button>
+      </div>
     );
   }
 

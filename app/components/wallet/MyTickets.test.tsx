@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { inowo } from "../../lib/contract";
 import type { EventTicket } from "../../lib/types";
 
 const apiMocks = vi.hoisted(() => ({
@@ -94,5 +95,25 @@ describe("MyTickets scan progress", () => {
     expect(await screen.findByText("Checked 1 of 3 events…")).toBeTruthy();
     finishSecondEvent([]);
     await waitFor(() => expect(apiMocks.ticketsByOwner).toHaveBeenCalledTimes(3));
+  });
+});
+
+describe("MyTickets refund", () => {
+  it("marks only the refunded ticket without re-scanning", async () => {
+    apiMocks.events.mockResolvedValue([{ id: 1, name: "Gala", status: "Cancelled" }]);
+    apiMocks.tiers.mockResolvedValue([{ name: "General" }]);
+    apiMocks.ticketsByOwner.mockResolvedValue([makeTicket({ id: 1 }), makeTicket({ id: 2 })]);
+    vi.spyOn(inowo, "refundTicket").mockResolvedValue({ hash: "h", value: undefined });
+
+    render(<MyTickets />);
+    const claims = await screen.findAllByRole("button", { name: "Claim refund" });
+    expect(claims).toHaveLength(2);
+
+    fireEvent.click(claims[0]);
+
+    await waitFor(() => expect(screen.getAllByText("Refunded")).toHaveLength(1));
+    expect(screen.getAllByRole("button", { name: "Claim refund" })).toHaveLength(1);
+    expect(apiMocks.events).toHaveBeenCalledTimes(1);
+    expect(apiMocks.ticketsByOwner).toHaveBeenCalledTimes(1);
   });
 });
