@@ -68,6 +68,9 @@ export default async function OrganizerPage({ params }: Props) {
         </div>
 
         <h2 className="text-xl font-semibold mb-4">Events organized</h2>
+        {/* Deliberate: a valid Stellar address that has never organized an event
+            still gets this page with an empty state, not a 404. The address is
+            real; it just has no events yet. Do not change this to notFound(). */}
         {events.length === 0 ? (
           <div className="border border-dashed border-white/10 rounded-xl p-12 text-center">
             <p className="text-slate-300 font-medium mb-2">Nothing organized yet</p>

@@ -117,3 +117,16 @@ describe("MyTickets refund", () => {
     expect(apiMocks.ticketsByOwner).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("MyTickets scan errors", () => {
+  it("shows a clear, actionable message when the API is unreachable", async () => {
+    apiMocks.events.mockRejectedValue(new TypeError("Failed to fetch"));
+
+    render(<MyTickets />);
+
+    expect(
+      await screen.findByText(/Couldn't reach the Inowo API to scan for tickets/i)
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+});
