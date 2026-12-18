@@ -15,8 +15,10 @@ interface WalletState {
   address: string | null;
   connecting: boolean;
   error: string | null;
+  connectedNotice: boolean;
   connect: () => Promise<void>;
   disconnect: () => void;
+  dismissConnectedNotice: () => void;
   sign: Signer;
 }
 
@@ -35,6 +37,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const [address, setAddress] = useState<string | null>(null);
   const [connecting, setConnecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [connectedNotice, setConnectedNotice] = useState(false);
 
   // Reconnect silently if the user already granted this site access.
   useEffect(() => {
@@ -70,6 +73,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       setAddress(access.address);
+      setConnectedNotice(true);
     } finally {
       setConnecting(false);
     }
@@ -78,6 +82,11 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const disconnect = useCallback(() => {
     setAddress(null);
     setError(null);
+    setConnectedNotice(false);
+  }, []);
+
+  const dismissConnectedNotice = useCallback(() => {
+    setConnectedNotice(false);
   }, []);
 
   const sign = useCallback<Signer>(
@@ -95,7 +104,18 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <WalletContext.Provider value={{ address, connecting, error, connect, disconnect, sign }}>
+    <WalletContext.Provider
+      value={{
+        address,
+        connecting,
+        error,
+        connectedNotice,
+        connect,
+        disconnect,
+        dismissConnectedNotice,
+        sign,
+      }}
+    >
       {children}
     </WalletContext.Provider>
   );

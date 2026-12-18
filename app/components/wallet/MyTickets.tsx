@@ -22,6 +22,29 @@ interface OwnedTicket {
 type ActionOutcome = { ok: boolean; message: string };
 
 /**
+ * Scan failures come from the read API, not from the connected wallet. Give
+ * API outages and timeouts an actionable message instead of a raw fetch error.
+ */
+function scanErrorMessage(err: unknown): string {
+  const message = err instanceof Error ? err.message : String(err);
+  const status =
+    typeof err === "object" && err !== null && "status" in err
+      ? (err as { status?: unknown }).status
+      : undefined;
+  if (typeof status === "number" && status >= 500) {
+    return "The Inowo API is down right now. Wait a moment and try again.";
+  }
+  if (
+    /failed to fetch|networkerror|network error|load failed|fetch failed|econnrefused|enotfound|timed? ?out|\btimeout\b|abort/i.test(
+      message
+    )
+  ) {
+    return "Couldn't reach the Inowo API to scan for tickets. Check your connection and try again.";
+  }
+  return friendlyError(err);
+}
+
+/**
  * Lists every event, then asks the API for this wallet's tickets in each —
  * GET /api/events/:id/tickets?owner=, backed by the contract's owner-indexed
  * get_tickets_by_owner. A fast no-op for every event this wallet never
@@ -71,7 +94,7 @@ export default function MyTickets() {
       }
       setTickets(found);
     } catch (err) {
-      setScanError(friendlyError(err));
+      setScanError(scanErrorMessage(err));
     } finally {
       setLoading(false);
     }
